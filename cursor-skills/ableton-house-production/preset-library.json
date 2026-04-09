@@ -1,0 +1,242 @@
+{
+  "_schema_version": "1.0",
+  "_description": "Curated, taste-validated preset library for house production. Every preset must be auditioned by the human before being tagged 'validated'. Unvalidated presets are candidates for audition.",
+  "_taste_profile": "User prefers sounds that feel like REAL INSTRUMENTS — warm, musical, subtle. Dislikes arcade/laser/synthy/gritty/aggressive sounds.",
+
+  "main_bass": {
+    "_role": "Rhythmic bass you HEAR. 80-250Hz. Carries the groove.",
+    "presets": [
+      {
+        "name": "Basic Jupo Bass",
+        "uri": "query:Sounds#Bass:FileId_5212",
+        "format": "adg",
+        "validated": true,
+        "human_verdict": "STRONG YES — better, more subtle, musical like an instrument, fits",
+        "tier": 1,
+        "vibe": ["warm", "vintage", "juno", "musical", "subtle"],
+        "energy": "mid",
+        "artist_lane": ["dom_dolla", "generic_tech_house"],
+        "best_register": "G1",
+        "notes": "Top pick from audition. Juno-style warm character. Feels like a real instrument."
+      },
+      {
+        "name": "House Bass",
+        "uri": "query:Sounds#Bass:FileId_6951",
+        "format": "adv",
+        "validated": true,
+        "human_verdict": "YES — not bad, more like an instrument, better than first two",
+        "tier": 1,
+        "vibe": ["warm", "classic", "musical"],
+        "energy": "mid",
+        "artist_lane": ["generic_tech_house"],
+        "best_register": "G1",
+        "notes": "Second pick. Instrument-like character. Designed for house."
+      },
+      {
+        "name": "Body Bass",
+        "uri": "query:Sounds#Bass:FileId_5226",
+        "format": "adg",
+        "validated": true,
+        "human_verdict": "sound is fine, acceptable",
+        "tier": 2,
+        "vibe": ["warm", "round"],
+        "energy": "mid",
+        "artist_lane": ["generic_tech_house"],
+        "best_register": "G1-C2",
+        "notes": "Acceptable but not exciting. Use as backup or sub-layer."
+      },
+      {
+        "name": "Basic FM House Bass",
+        "uri": "query:Sounds#Bass:FileId_5209",
+        "format": "adg",
+        "validated": true,
+        "human_verdict": "MAYBE — not bad, techno electronic instrument type bass",
+        "tier": 2,
+        "vibe": ["punchy", "fm", "electronic", "instrument"],
+        "energy": "mid-high",
+        "artist_lane": ["dom_dolla", "noizu"],
+        "best_register": "G1",
+        "notes": "More electronic/techno feel. Could work for specific lanes."
+      },
+      {
+        "name": "Acid Bass",
+        "uri": "query:Sounds#Bass:FileId_6933",
+        "format": "adv",
+        "validated": true,
+        "human_verdict": "MAYBE — decent alien synthy, laser beam arcade vibe",
+        "tier": 3,
+        "vibe": ["synthy", "acid", "arcade", "laser"],
+        "energy": "high",
+        "artist_lane": ["fisher", "chris_lake"],
+        "best_register": "G1",
+        "notes": "Too arcade/laser for user taste. Might work in texture layer role."
+      },
+      {
+        "name": "Basic Analog Bass",
+        "uri": "query:Sounds#Bass:FileId_5207",
+        "format": "adg",
+        "validated": true,
+        "human_verdict": "MEH — laser, not worst not best",
+        "tier": 3,
+        "vibe": ["analog", "laser"],
+        "energy": "low-mid",
+        "artist_lane": ["generic_tech_house"],
+        "best_register": "G1",
+        "notes": "Middle of the pack. Still has laser quality user dislikes."
+      },
+      {
+        "name": "FM Pluck Bass",
+        "uri": "query:Sounds#Bass:FileId_5246",
+        "format": "adg",
+        "validated": true,
+        "human_verdict": "MEH — similar to FM House but slightly more arcade",
+        "tier": 3,
+        "vibe": ["plucky", "fm", "arcade"],
+        "energy": "mid-high",
+        "artist_lane": ["dom_dolla", "noizu"],
+        "best_register": "G1",
+        "notes": "Too arcade. Skip for main bass."
+      },
+      {
+        "name": "Growl Bass",
+        "uri": "query:Sounds#Bass:FileId_6948",
+        "format": "adv",
+        "validated": true,
+        "human_verdict": "NO — deeper lower laser, doesn't sound very good",
+        "tier": 4,
+        "vibe": ["gritty", "dark", "laser"],
+        "energy": "high",
+        "artist_lane": ["fisher", "john_summit"],
+        "best_register": "G1",
+        "notes": "Rejected. Too laser/gritty."
+      },
+      {
+        "name": "Intense Pluck Bass",
+        "uri": "query:Sounds#Bass:FileId_5260",
+        "format": "adg",
+        "validated": true,
+        "human_verdict": "NO — more annoying and loud",
+        "tier": 4,
+        "vibe": ["aggressive", "loud", "annoying"],
+        "energy": "high",
+        "artist_lane": [],
+        "best_register": "G1",
+        "notes": "Rejected. Too aggressive."
+      },
+      {
+        "name": "Bit Growl Bass",
+        "uri": "query:Sounds#Bass:FileId_6546",
+        "format": "adv",
+        "validated": true,
+        "human_verdict": "NO — don't like",
+        "tier": 4,
+        "vibe": ["digital", "gritty"],
+        "energy": "high",
+        "artist_lane": [],
+        "best_register": "G1",
+        "notes": "Rejected."
+      },
+      {
+        "name": "Basic 303 Bass",
+        "uri": "query:Sounds#Bass:FileId_5206",
+        "format": "adg",
+        "validated": true,
+        "human_verdict": "NO — alien laser, annoying",
+        "tier": 4,
+        "vibe": ["acid", "laser", "annoying"],
+        "energy": "mid-high",
+        "artist_lane": [],
+        "best_register": "G1",
+        "notes": "Rejected. Too laser/arcade."
+      },
+      {
+        "name": "Bounce Bass",
+        "uri": "query:Sounds#Bass:FileId_5228",
+        "format": "adg",
+        "validated": true,
+        "human_verdict": "sounded like electronic fart at A1",
+        "tier": 4,
+        "vibe": ["bouncy"],
+        "energy": "mid",
+        "artist_lane": [],
+        "best_register": "unknown",
+        "notes": "Failed at A1/A2."
+      }
+    ]
+  },
+
+  "sub_bass": {
+    "_role": "Deep layer you FEEL. 16-60Hz. Always simple, always mono.",
+    "presets": [
+      {
+        "name": "Operator Sub (build from scratch)",
+        "uri": null,
+        "format": "manual",
+        "validated": false,
+        "recipe": "Operator → Sine → Coarse 0.5 → Sustain 1.0 → Release 300ms",
+        "vibe": ["pure", "clean", "deep"],
+        "energy": "low",
+        "notes": "Built from scratch. Always works."
+      },
+      {
+        "name": "Abdominal Bass",
+        "uri": "query:Sounds#Bass:FileId_6336",
+        "format": "adv",
+        "validated": false,
+        "vibe": ["deep", "sub"],
+        "energy": "low",
+        "notes": "Name suggests deep/sub character. Needs audition."
+      }
+    ]
+  },
+
+  "texture_top_bass": {
+    "_role": "Character layer above 250Hz. Adds personality, movement, interest.",
+    "presets": [
+      {
+        "name": "Acid Meltdown Bass",
+        "uri": "query:Sounds#Bass:FileId_6618",
+        "format": "adv",
+        "validated": false,
+        "vibe": ["acid", "aggressive", "movement"],
+        "energy": "high",
+        "notes": "Acid character. User dislikes arcade/laser sounds — may not work."
+      },
+      {
+        "name": "Caustic Bass",
+        "uri": "query:Sounds#Bass:FileId_5230",
+        "format": "adg",
+        "validated": false,
+        "vibe": ["aggressive", "texture", "bright"],
+        "energy": "high",
+        "notes": "Likely too aggressive for user taste. Low priority."
+      }
+    ]
+  },
+
+  "stabs_chords": {
+    "_role": "Harmonic content. Keys, pads, stabs. High-passed above 200Hz.",
+    "presets": []
+  },
+
+  "drums": {
+    "_role": "Rhythm foundation.",
+    "presets": [
+      {
+        "name": "Kit-Core 909",
+        "uri": null,
+        "format": "drum_rack",
+        "validated": true,
+        "human_verdict": "drums are fine/solid",
+        "vibe": ["classic", "punchy"],
+        "energy": "mid-high",
+        "notes": "Standard 909 kit. Working well in current session."
+      }
+    ]
+  },
+
+  "fx_noise": {
+    "_role": "Transitions, risers, sweeps, impacts. Ear candy.",
+    "presets": []
+  }
+}

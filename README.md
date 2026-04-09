@@ -1,8 +1,29 @@
-# AbletonMCP - Ableton Live Model Context Protocol Integration
+# AbletonMCP + AI House Production Skills
 
-[![smithery badge](https://smithery.ai/badge/@ahujasid/ableton-mcp)](https://smithery.ai/server/@ahujasid/ableton-mcp)
+> Fork of [jpoindexter/ableton-mcp](https://github.com/jpoindexter/ableton-mcp) with extended Remote Script capabilities and a Cursor AI skill for house music production.
 
-AbletonMCP connects Ableton Live to Claude AI through the Model Context Protocol (MCP), allowing Claude to directly interact with and control Ableton Live. This integration enables AI-assisted music production, track creation, and Live session manipulation.
+AbletonMCP connects Ableton Live to AI through the Model Context Protocol (MCP), allowing Claude/Cursor to directly interact with and control Ableton Live.
+
+## What This Fork Adds
+
+### Extended Remote Script & MCP Server
+- **Sidechain routing control** — get/set compressor sidechain input routing programmatically
+- **Device inspection** — deep introspection of any device's properties and capabilities
+- **Modulation matrix** — read and write Wavetable/instrument modulation assignments
+- **Wavetable control** — get/set Wavetable oscillator properties (waveform, position, etc.)
+- **Arrangement clip placement** — copy session view clips directly into the arrangement timeline at any beat position (`duplicate_clip_to_arrangement`)
+
+### Cursor AI Skill for House Music Production (`cursor-skills/`)
+A complete knowledge base for AI-assisted house/tech house production:
+- **SKILL.md** — production rules, sound design knowledge, mixing guidelines, bass processing chains
+- **WORKFLOW.md** — reference-driven multi-candidate production workflow
+- **preset-library.json** — taste-validated preset library with human verdicts on 12+ bass presets
+- **OPERATOR-KNOWLEDGE.md** — Ableton Operator synth deep knowledge
+
+### Taste Profile
+The preset library encodes a real taste profile from audition sessions: prefers sounds that feel like **real instruments** — warm, musical, subtle. Dislikes arcade/laser/synthy/gritty/aggressive sounds.
+
+---
 
 **200+ tools** for near-complete Ableton Live Object Model (LOM) coverage including AI-powered music generation.
 
@@ -161,10 +182,23 @@ npx -y @smithery/cli install @ahujasid/ableton-mcp --client claude
 
 ### Cursor Integration
 
-Go to Cursor Settings > MCP and add:
-```
-uvx ableton-mcp
-```
+Go to Cursor Settings > MCP and add a new MCP server:
+- **Name:** `ableton-mcp`
+- **Command:** `uv run --directory /path/to/this/repo python MCP_Server/server.py`
+
+(Replace `/path/to/this/repo` with wherever you cloned this repo.)
+
+### Installing the Cursor AI Skill (House Production)
+
+1. Copy the `cursor-skills/ableton-house-production/` folder to `~/.cursor/skills/`:
+   ```bash
+   mkdir -p ~/.cursor/skills
+   cp -r cursor-skills/ableton-house-production ~/.cursor/skills/
+   ```
+
+2. The skill auto-activates when you ask Cursor about music production, Ableton, house music, beats, basslines, mixing, etc.
+
+3. Edit `preset-library.json` to reflect your own taste — audition presets and record your verdicts.
 
 ## Usage Guide
 

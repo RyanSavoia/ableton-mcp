@@ -259,6 +259,10 @@ class AbletonMCP(ControlSurface):
                 track_index = params.get("track_index", 0)
                 clip_index = params.get("clip_index", 0)
                 response["result"] = self._get_clip_notes(track_index, clip_index)
+            elif command_type == "get_arrangement_clip_notes":
+                track_index = params.get("track_index", 0)
+                clip_index = params.get("clip_index", 0)
+                response["result"] = self._get_arrangement_clip_notes(track_index, clip_index)
             elif command_type == "get_clip_info":
                 track_index = params.get("track_index", 0)
                 clip_index = params.get("clip_index", 0)
@@ -297,6 +301,26 @@ class AbletonMCP(ControlSurface):
             elif command_type == "get_available_outputs":
                 track_index = params.get("track_index", 0)
                 response["result"] = self._get_available_outputs(track_index)
+            elif command_type == "get_device_sidechain_routing":
+                track_index = params.get("track_index", 0)
+                device_index = params.get("device_index", 0)
+                response["result"] = self._get_device_sidechain_routing(track_index, device_index)
+            elif command_type == "get_available_sidechain_inputs":
+                track_index = params.get("track_index", 0)
+                device_index = params.get("device_index", 0)
+                response["result"] = self._get_available_sidechain_inputs(track_index, device_index)
+            elif command_type == "inspect_device":
+                track_index = params.get("track_index", 0)
+                device_index = params.get("device_index", 0)
+                response["result"] = self._inspect_device(track_index, device_index)
+            elif command_type == "get_modulation_matrix":
+                track_index = params.get("track_index", 0)
+                device_index = params.get("device_index", 0)
+                response["result"] = self._get_modulation_matrix(track_index, device_index)
+            elif command_type == "get_wavetable_info":
+                track_index = params.get("track_index", 0)
+                device_index = params.get("device_index", 0)
+                response["result"] = self._get_wavetable_info(track_index, device_index)
             # Performance/session queries
             elif command_type == "get_cpu_load":
                 response["result"] = self._get_cpu_load()
@@ -578,7 +602,9 @@ class AbletonMCP(ControlSurface):
                                  "start_recording", "stop_recording", "toggle_session_record",
                                  "toggle_arrangement_record", "set_overdub", "capture_midi",
                                  "set_arrangement_loop", "jump_to_time", "create_locator", "delete_locator",
-                                 "set_track_input_routing", "set_track_output_routing",
+                                 "duplicate_clip_to_arrangement",
+                                 "set_track_input_routing", "set_track_output_routing", "set_device_sidechain_routing",
+                                 "set_modulation_value", "set_wavetable_property",
                                  "set_metronome",
                                  "quantize_clip_notes", "humanize_clip_timing", "humanize_clip_velocity",
                                  "generate_drum_pattern", "generate_bassline",
@@ -594,6 +620,7 @@ class AbletonMCP(ControlSurface):
                                  "set_track_monitoring", "get_track_monitoring",
                                  # Device presets and rack chains
                                  "get_device_by_name", "load_device_preset", "get_rack_chains", "select_rack_chain",
+                                 "get_chain_devices", "get_chain_device_parameters", "set_chain_device_parameter",
                                  # Groove pool
                                  "get_groove_pool", "apply_groove", "commit_groove",
                                  # Clip launch and follow actions
@@ -881,6 +908,11 @@ class AbletonMCP(ControlSurface):
                         elif command_type == "delete_locator":
                             locator_index = params.get("locator_index", 0)
                             result = self._delete_locator(locator_index)
+                        elif command_type == "duplicate_clip_to_arrangement":
+                            track_index = params.get("track_index", 0)
+                            clip_index = params.get("clip_index", 0)
+                            time = params.get("time", 0.0)
+                            result = self._duplicate_clip_to_arrangement(track_index, clip_index, time)
                         # Routing control
                         elif command_type == "set_track_input_routing":
                             track_index = params.get("track_index", 0)
@@ -892,6 +924,25 @@ class AbletonMCP(ControlSurface):
                             routing_type = params.get("routing_type", "")
                             routing_channel = params.get("routing_channel", "")
                             result = self._set_track_output_routing(track_index, routing_type, routing_channel)
+                        elif command_type == "set_device_sidechain_routing":
+                            track_index = params.get("track_index", 0)
+                            device_index = params.get("device_index", 0)
+                            routing_type = params.get("routing_type", "")
+                            routing_channel = params.get("routing_channel", "")
+                            result = self._set_device_sidechain_routing(track_index, device_index, routing_type, routing_channel)
+                        elif command_type == "set_modulation_value":
+                            track_index = params.get("track_index", 0)
+                            device_index = params.get("device_index", 0)
+                            target_param_index = params.get("target_parameter_index", 0)
+                            source_index = params.get("source_index", 0)
+                            amount = params.get("amount", 0.0)
+                            result = self._set_modulation_value(track_index, device_index, target_param_index, source_index, amount)
+                        elif command_type == "set_wavetable_property":
+                            track_index = params.get("track_index", 0)
+                            device_index = params.get("device_index", 0)
+                            property_name = params.get("property_name", "")
+                            value = params.get("value", 0)
+                            result = self._set_wavetable_property(track_index, device_index, property_name, value)
                         # Metronome control
                         elif command_type == "set_metronome":
                             enabled = params.get("enabled", True)
@@ -1029,6 +1080,25 @@ class AbletonMCP(ControlSurface):
                             device_index = params.get("device_index", 0)
                             chain_index = params.get("chain_index", 0)
                             result = self._select_rack_chain(track_index, device_index, chain_index)
+                        elif command_type == "get_chain_devices":
+                            track_index = params.get("track_index", 0)
+                            device_index = params.get("device_index", 0)
+                            chain_index = params.get("chain_index", 0)
+                            result = self._get_chain_devices(track_index, device_index, chain_index)
+                        elif command_type == "get_chain_device_parameters":
+                            track_index = params.get("track_index", 0)
+                            device_index = params.get("device_index", 0)
+                            chain_index = params.get("chain_index", 0)
+                            inner_device_index = params.get("inner_device_index", 0)
+                            result = self._get_chain_device_parameters(track_index, device_index, chain_index, inner_device_index)
+                        elif command_type == "set_chain_device_parameter":
+                            track_index = params.get("track_index", 0)
+                            device_index = params.get("device_index", 0)
+                            chain_index = params.get("chain_index", 0)
+                            inner_device_index = params.get("inner_device_index", 0)
+                            parameter_index = params.get("parameter_index", 0)
+                            value = params.get("value", 0)
+                            result = self._set_chain_device_parameter(track_index, device_index, chain_index, inner_device_index, parameter_index, value)
 
                         # ============================================
                         # Groove Pool
@@ -1416,7 +1486,9 @@ class AbletonMCP(ControlSurface):
 
     # Validation helpers
     def _validate_track_index(self, track_index):
-        """Validate track index and raise clear error if out of range"""
+        """Validate track index and raise clear error if out of range. Use -1 for master track."""
+        if track_index == -1:
+            return self._song.master_track
         if track_index < 0 or track_index >= len(self._song.tracks):
             raise IndexError(f"Track index {track_index} out of range (0-{len(self._song.tracks)-1})")
         return self._song.tracks[track_index]
@@ -1646,6 +1718,8 @@ class AbletonMCP(ControlSurface):
                     ("audio_effects", browser.audio_effects),
                     ("midi_effects", browser.midi_effects)
                 ]
+                if hasattr(browser, 'plugins'):
+                    categories_to_search.append(("plugins", browser.plugins))
             elif category == "instruments":
                 categories_to_search = [("instruments", browser.instruments)]
             elif category == "sounds":
@@ -1701,15 +1775,57 @@ class AbletonMCP(ControlSurface):
             raise
 
     def _load_instrument_or_effect(self, track_index, uri):
-        """Load an instrument or effect onto a track by URI"""
+        """Load an instrument or effect onto a track by URI. Use track_index=-1 for master track."""
         try:
-            track = self._validate_track_index(track_index)
+            if track_index == -1:
+                track = self._song.master_track
+            else:
+                track = self._validate_track_index(track_index)
 
             app = self.application()
             browser = app.browser
 
             # Find the browser item by URI
             item = self._find_browser_item_by_uri(browser, uri)
+
+            # Fallback: parse URI as path and navigate the browser tree
+            if not item and uri.startswith("query:"):
+                try:
+                    path_str = uri[len("query:"):]
+                    # URI format: Category#Sub1:Sub2:Item with %20 for spaces
+                    import urllib
+                    path_str = urllib.unquote(path_str) if hasattr(urllib, 'unquote') else path_str.replace("%20", " ")
+                    # Split on # first, then : for the rest
+                    if "#" in path_str:
+                        root, rest = path_str.split("#", 1)
+                        parts = [root] + rest.split(":")
+                    else:
+                        parts = path_str.split(":")
+                    
+                    # Navigate browser tree by path
+                    browser_attrs = [a for a in dir(browser) if not a.startswith('_')]
+                    current = None
+                    for attr in browser_attrs:
+                        if attr.lower() == parts[0].lower().replace(" ", "_"):
+                            current = getattr(browser, attr)
+                            break
+                    
+                    if current:
+                        for part in parts[1:]:
+                            found = False
+                            if hasattr(current, 'children'):
+                                for child in current.children:
+                                    if hasattr(child, 'name') and child.name == part:
+                                        current = child
+                                        found = True
+                                        break
+                            if not found:
+                                current = None
+                                break
+                        if current and hasattr(current, 'is_loadable') and current.is_loadable:
+                            item = current
+                except Exception as e:
+                    self.log_message("Fallback path navigation failed: {0}".format(str(e)))
 
             if not item:
                 return {"error": "Browser item not found: {0}".format(uri)}
@@ -2024,20 +2140,17 @@ class AbletonMCP(ControlSurface):
             if not clip.is_midi_clip:
                 raise Exception("Clip is not a MIDI clip")
 
-            # Get all notes from the clip
-            # select_all_notes selects all notes, get_selected_notes returns them
-            clip.select_all_notes()
-            notes_data = clip.get_selected_notes()
-            clip.deselect_all_notes()
+            # Live 11+ API: get_notes_extended(from_pitch, pitch_span, from_time, time_span)
+            notes_data = clip.get_notes_extended(0, 128, 0.0, clip.length)
 
             notes = []
             for note in notes_data:
                 notes.append({
-                    "pitch": note[0],
-                    "start_time": note[1],
-                    "duration": note[2],
-                    "velocity": note[3],
-                    "mute": note[4]
+                    "pitch": note.pitch,
+                    "start_time": note.start_time,
+                    "duration": note.duration,
+                    "velocity": note.velocity,
+                    "mute": note.mute
                 })
 
             result = {
@@ -2051,6 +2164,52 @@ class AbletonMCP(ControlSurface):
             return result
         except Exception as e:
             self.log_message("Error getting clip notes: " + str(e))
+            raise
+
+    def _get_arrangement_clip_notes(self, track_index, clip_index=0):
+        """Get notes from an arrangement clip on a track"""
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+
+            track = self._song.tracks[track_index]
+
+            if not hasattr(track, 'arrangement_clips') or len(track.arrangement_clips) == 0:
+                raise Exception("No arrangement clips on this track")
+
+            if clip_index < 0 or clip_index >= len(track.arrangement_clips):
+                raise IndexError("Arrangement clip index out of range (track has " + str(len(track.arrangement_clips)) + " clips)")
+
+            clip = track.arrangement_clips[clip_index]
+
+            if not clip.is_midi_clip:
+                raise Exception("Arrangement clip is not a MIDI clip")
+
+            notes_data = clip.get_notes_extended(0, 128, 0.0, clip.length)
+
+            notes = []
+            for note in notes_data:
+                notes.append({
+                    "pitch": note.pitch,
+                    "start_time": note.start_time,
+                    "duration": note.duration,
+                    "velocity": note.velocity,
+                    "mute": note.mute
+                })
+
+            result = {
+                "track_index": track_index,
+                "clip_index": clip_index,
+                "clip_name": clip.name,
+                "length": clip.length,
+                "start_time": clip.start_time if hasattr(clip, 'start_time') else 0,
+                "note_count": len(notes),
+                "arrangement_clip_count": len(track.arrangement_clips),
+                "notes": notes
+            }
+            return result
+        except Exception as e:
+            self.log_message("Error getting arrangement clip notes: " + str(e))
             raise
 
     def _get_clip_info(self, track_index, clip_index):
@@ -2129,10 +2288,12 @@ class AbletonMCP(ControlSurface):
     def _get_device_parameters(self, track_index, device_index):
         """Get all parameters from a device"""
         try:
-            if track_index < 0 or track_index >= len(self._song.tracks):
+            if track_index == -1:
+                track = self._song.master_track
+            elif track_index < 0 or track_index >= len(self._song.tracks):
                 raise IndexError("Track index out of range")
-
-            track = self._song.tracks[track_index]
+            else:
+                track = self._song.tracks[track_index]
 
             if device_index < 0 or device_index >= len(track.devices):
                 raise IndexError("Device index out of range")
@@ -2170,10 +2331,12 @@ class AbletonMCP(ControlSurface):
     def _set_device_parameter(self, track_index, device_index, parameter_index, value):
         """Set a device parameter value"""
         try:
-            if track_index < 0 or track_index >= len(self._song.tracks):
+            if track_index == -1:
+                track = self._song.master_track
+            elif track_index < 0 or track_index >= len(self._song.tracks):
                 raise IndexError("Track index out of range")
-
-            track = self._song.tracks[track_index]
+            else:
+                track = self._song.tracks[track_index]
 
             if device_index < 0 or device_index >= len(track.devices):
                 raise IndexError("Device index out of range")
@@ -2271,19 +2434,22 @@ class AbletonMCP(ControlSurface):
             
             clip = clip_slot.clip
             
-            # Convert note data to Live's format
-            live_notes = []
+            # Live 11+ API: add_new_notes with MidiNoteSpecification
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
+
+            note_specs = []
             for note in notes:
-                pitch = note.get("pitch", 60)
-                start_time = note.get("start_time", 0.0)
-                duration = note.get("duration", 0.25)
-                velocity = note.get("velocity", 100)
-                mute = note.get("mute", False)
-                
-                live_notes.append((pitch, start_time, duration, velocity, mute))
-            
-            # Add the notes
-            clip.set_notes(tuple(live_notes))
+                spec = NoteSpec(
+                    pitch=int(note.get("pitch", 60)),
+                    start_time=float(note.get("start_time", 0.0)),
+                    duration=float(note.get("duration", 0.25)),
+                    velocity=float(note.get("velocity", 100)),
+                    mute=bool(note.get("mute", False))
+                )
+                note_specs.append(spec)
+
+            clip.add_new_notes(tuple(note_specs))
             
             result = {
                 "note_count": len(notes)
@@ -2810,7 +2976,8 @@ class AbletonMCP(ControlSurface):
             if not clip.is_midi_clip:
                 raise Exception("Clip is not a MIDI clip")
 
-            clip.remove_notes(from_time, from_pitch, time_span, pitch_span)
+            # Live 11+ API: remove_notes_extended(from_pitch, pitch_span, from_time, time_span)
+            clip.remove_notes_extended(from_pitch, pitch_span, from_time, time_span)
 
             result = {
                 "removed": True,
@@ -2847,7 +3014,8 @@ class AbletonMCP(ControlSurface):
             if not clip.is_midi_clip:
                 raise Exception("Clip is not a MIDI clip")
 
-            clip.remove_notes(0, 0, clip.length, 128)
+            # Live 11+ API: remove_notes_extended(from_pitch, pitch_span, from_time, time_span)
+            clip.remove_notes_extended(0, 128, 0.0, clip.length)
 
             result = {
                 "removed": True,
@@ -2880,20 +3048,25 @@ class AbletonMCP(ControlSurface):
             if not clip.is_midi_clip:
                 raise Exception("Clip is not a MIDI clip")
 
-            # Get all notes, transpose them, and set them back
-            clip.select_all_notes()
-            notes_data = clip.get_selected_notes()
-            clip.deselect_all_notes()
+            # Live 11+ API
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
 
-            # Transpose notes
-            transposed_notes = []
+            notes_data = clip.get_notes_extended(0, 128, 0.0, clip.length)
+
+            transposed_specs = []
             for note in notes_data:
-                new_pitch = max(0, min(127, note[0] + semitones))
-                transposed_notes.append((new_pitch, note[1], note[2], note[3], note[4]))
+                new_pitch = max(0, min(127, note.pitch + semitones))
+                transposed_specs.append(NoteSpec(
+                    pitch=new_pitch,
+                    start_time=note.start_time,
+                    duration=note.duration,
+                    velocity=note.velocity,
+                    mute=note.mute
+                ))
 
-            # Clear and set new notes
-            clip.remove_notes(0, 0, clip.length, 128)
-            clip.set_notes(tuple(transposed_notes))
+            clip.remove_notes_extended(0, 128, 0.0, clip.length)
+            clip.add_new_notes(tuple(transposed_specs))
 
             result = {
                 "transposed": True,
@@ -3299,6 +3472,25 @@ class AbletonMCP(ControlSurface):
             self.log_message("Error setting arrangement loop: " + str(e))
             raise
 
+    def _duplicate_clip_to_arrangement(self, track_index, clip_index, time):
+        """Copy a session view clip into the arrangement at a specific beat position"""
+        try:
+            track = self._song.tracks[track_index]
+            clip_slot = track.clip_slots[clip_index]
+            if not clip_slot.has_clip:
+                return {"error": "No clip in slot " + str(clip_index)}
+            clip = clip_slot.clip
+            track.duplicate_clip_to_arrangement(clip, float(time))
+            return {
+                "track_index": track_index,
+                "clip_index": clip_index,
+                "time": time,
+                "clip_length": clip.length
+            }
+        except Exception as e:
+            self.log_message("Error duplicating clip to arrangement: " + str(e))
+            raise
+
     def _jump_to_time(self, time):
         """Jump to a specific time in the arrangement"""
         try:
@@ -3507,6 +3699,429 @@ class AbletonMCP(ControlSurface):
             self.log_message("Error setting track output routing: " + str(e))
             raise
 
+    # ==================== DEVICE INSPECTION ====================
+
+    def _inspect_device(self, track_index, device_index):
+        """Inspect all attributes/properties of a device to discover hidden API"""
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+            track = self._song.tracks[track_index]
+            if device_index < 0 or device_index >= len(track.devices):
+                raise IndexError("Device index out of range")
+            device = track.devices[device_index]
+
+            result = {
+                "device_name": str(device.name),
+                "device_class": str(device.class_name),
+                "device_type": str(type(device).__name__),
+                "attributes": [],
+                "callable_methods": [],
+                "properties_with_values": {}
+            }
+
+            for attr_name in sorted(dir(device)):
+                if attr_name.startswith('_'):
+                    continue
+                try:
+                    attr = getattr(device, attr_name)
+                    if callable(attr):
+                        result["callable_methods"].append(attr_name)
+                    else:
+                        attr_str = str(attr)
+                        if len(attr_str) > 200:
+                            attr_str = attr_str[:200] + "..."
+                        result["attributes"].append(attr_name)
+                        result["properties_with_values"][attr_name] = attr_str
+                except Exception as e:
+                    result["attributes"].append(attr_name + " (error: " + str(e) + ")")
+
+            return result
+        except Exception as e:
+            self.log_message("Error inspecting device: " + str(e))
+            raise
+
+    # ==================== WAVETABLE MODULATION MATRIX ====================
+
+    def _get_modulation_matrix(self, track_index, device_index):
+        """Get the full modulation matrix of a Wavetable (InstrumentVector) device.
+        Uses integer-based API: set_modulation_value(target_index, source, value)"""
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+            track = self._song.tracks[track_index]
+            if device_index < 0 or device_index >= len(track.devices):
+                raise IndexError("Device index out of range")
+            device = track.devices[device_index]
+
+            if not hasattr(device, 'set_modulation_value'):
+                raise ValueError("Device does not support modulation matrix (not a Wavetable/InstrumentVector)")
+
+            visible_targets = []
+            if hasattr(device, 'visible_modulation_target_names'):
+                for name in device.visible_modulation_target_names:
+                    visible_targets.append(str(name))
+
+            mod_sources = [
+                "Envelope 2", "Envelope 3", "LFO 1", "LFO 2",
+                "MIDI Velocity", "MIDI Note", "Pressure", "Slide"
+            ]
+
+            target_map = []
+            for target_idx in range(200):
+                try:
+                    name = device.get_modulation_target_parameter_name(target_idx)
+                    if name and str(name).strip():
+                        target_map.append({
+                            "target_index": target_idx,
+                            "name": str(name)
+                        })
+                except:
+                    break
+
+            active_routings = []
+            for target_info in target_map:
+                for source_idx in range(8):
+                    try:
+                        val = device.get_modulation_value(target_info["target_index"], source_idx)
+                        if abs(val) > 0.001:
+                            source_name = mod_sources[source_idx] if source_idx < len(mod_sources) else "Source " + str(source_idx)
+                            active_routings.append({
+                                "target_index": target_info["target_index"],
+                                "target_name": target_info["name"],
+                                "source_index": source_idx,
+                                "source_name": source_name,
+                                "amount": round(val, 4)
+                            })
+                    except:
+                        pass
+
+            result = {
+                "device_name": str(device.name),
+                "device_class": str(device.class_name),
+                "visible_modulation_targets": visible_targets,
+                "all_modulation_targets": target_map,
+                "active_routings": active_routings,
+                "available_sources": mod_sources,
+                "mono_poly": int(device.mono_poly) if hasattr(device, 'mono_poly') else None,
+                "filter_routing": int(device.filter_routing) if hasattr(device, 'filter_routing') else None
+            }
+            return result
+        except Exception as e:
+            self.log_message("Error getting modulation matrix: " + str(e))
+            raise
+
+    def _set_modulation_value(self, track_index, device_index, target_param_index, source_index, amount):
+        """Set a modulation routing in Wavetable's modulation matrix.
+        target_param_index = the parameter index from device.parameters (e.g. 26 = Filter 1 Freq).
+        If the parameter is not yet in the matrix, it will be added automatically.
+        source_index: 0=Env2, 1=Env3, 2=LFO1, 3=LFO2, 4=Velocity, 5=Note, 6=Pressure, 7=Slide
+        
+        Two modes based on target_param_index:
+        - If target_param_index >= 0: looks up param by device.parameters index, adds to matrix if needed
+        - If target_param_index < 0: uses abs(target_param_index) as raw modulation target_index (for existing targets)
+        """
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+            track = self._song.tracks[track_index]
+            if device_index < 0 or device_index >= len(track.devices):
+                raise IndexError("Device index out of range")
+            device = track.devices[device_index]
+
+            if not hasattr(device, 'set_modulation_value'):
+                raise ValueError("Device does not support modulation matrix")
+
+            target_param_index = int(target_param_index)
+            source_index = int(source_index)
+            amount = float(amount)
+
+            if target_param_index < 0:
+                raw_target = abs(target_param_index)
+                target_name = ""
+                try:
+                    target_name = str(device.get_modulation_target_parameter_name(raw_target))
+                except:
+                    target_name = "target_" + str(raw_target)
+
+                device.set_modulation_value(raw_target, source_index, amount)
+                new_val = device.get_modulation_value(raw_target, source_index)
+
+                mod_sources = ["Envelope 2", "Envelope 3", "LFO 1", "LFO 2",
+                               "MIDI Velocity", "MIDI Note", "Pressure", "Slide"]
+                source_name = mod_sources[source_index] if source_index < len(mod_sources) else "Source " + str(source_index)
+
+                return {
+                    "device_name": str(device.name),
+                    "target_parameter": target_name,
+                    "target_index": raw_target,
+                    "source": source_name,
+                    "source_index": source_index,
+                    "amount_set": round(amount, 4),
+                    "amount_confirmed": round(float(new_val), 4),
+                    "mode": "raw_target_index"
+                }
+
+            param = device.parameters[target_param_index]
+            param_name = str(param.name)
+            self.log_message("set_modulation_value: looking for '" + param_name + "' in matrix...")
+
+            existing_target_idx = None
+            target_count = 0
+            for t_idx in range(200):
+                try:
+                    t_name = str(device.get_modulation_target_parameter_name(t_idx))
+                    if not t_name or not t_name.strip():
+                        target_count = t_idx
+                        break
+                    if t_name == param_name:
+                        existing_target_idx = t_idx
+                        break
+                    target_count = t_idx + 1
+                except:
+                    target_count = t_idx
+                    break
+
+            if existing_target_idx is None:
+                self.log_message("Parameter '" + param_name + "' not in matrix (has " + str(target_count) + " targets). Attempting add...")
+                try:
+                    device.add_parameter_to_modulation_matrix(param)
+                    self.log_message("add_parameter_to_modulation_matrix succeeded")
+                except Exception as add_err:
+                    self.log_message("add_parameter_to_modulation_matrix failed: " + str(add_err))
+                    return {
+                        "error": "Could not add parameter to matrix: " + str(add_err),
+                        "device_name": str(device.name),
+                        "target_parameter": param_name,
+                        "existing_targets": target_count
+                    }
+
+                for t_idx in range(target_count, target_count + 10):
+                    try:
+                        t_name = str(device.get_modulation_target_parameter_name(t_idx))
+                        if t_name == param_name:
+                            existing_target_idx = t_idx
+                            break
+                    except:
+                        break
+
+            if existing_target_idx is None:
+                return {
+                    "error": "Parameter '" + param_name + "' was added but could not find its target index",
+                    "device_name": str(device.name),
+                    "target_parameter": param_name
+                }
+
+            self.log_message("Setting modulation: target_idx=" + str(existing_target_idx) + " source=" + str(source_index) + " amount=" + str(amount))
+            device.set_modulation_value(existing_target_idx, source_index, amount)
+            new_val = device.get_modulation_value(existing_target_idx, source_index)
+
+            mod_sources = ["Envelope 2", "Envelope 3", "LFO 1", "LFO 2",
+                           "MIDI Velocity", "MIDI Note", "Pressure", "Slide"]
+            source_name = mod_sources[source_index] if source_index < len(mod_sources) else "Source " + str(source_index)
+
+            return {
+                "device_name": str(device.name),
+                "target_parameter": param_name,
+                "target_index": existing_target_idx,
+                "parameter_index": target_param_index,
+                "source": source_name,
+                "source_index": source_index,
+                "amount_set": round(amount, 4),
+                "amount_confirmed": round(float(new_val), 4),
+                "mode": "parameter_lookup"
+            }
+        except Exception as e:
+            self.log_message("Error setting modulation value: " + str(e))
+            self.log_message("Traceback: " + traceback.format_exc())
+            raise
+
+    def _set_wavetable_property(self, track_index, device_index, property_name, value):
+        """Set Wavetable-specific properties (mono_poly, filter_routing, wavetable selection, etc.)"""
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+            track = self._song.tracks[track_index]
+            if device_index < 0 or device_index >= len(track.devices):
+                raise IndexError("Device index out of range")
+            device = track.devices[device_index]
+
+            allowed_properties = [
+                "mono_poly", "filter_routing", "poly_voices", "unison_mode", "unison_voice_count",
+                "oscillator_1_effect_mode", "oscillator_1_wavetable_category", "oscillator_1_wavetable_index",
+                "oscillator_2_effect_mode", "oscillator_2_wavetable_category", "oscillator_2_wavetable_index"
+            ]
+
+            if property_name not in allowed_properties:
+                raise ValueError("Property '" + property_name + "' is not allowed. Allowed: " + str(allowed_properties))
+
+            if not hasattr(device, property_name):
+                raise ValueError("Device does not have property '" + property_name + "'")
+
+            setattr(device, property_name, int(value))
+            new_val = getattr(device, property_name)
+
+            result = {
+                "device_name": str(device.name),
+                "property": property_name,
+                "value_set": int(value),
+                "value_confirmed": int(new_val)
+            }
+            return result
+        except Exception as e:
+            self.log_message("Error setting wavetable property: " + str(e))
+            raise
+
+    def _get_wavetable_info(self, track_index, device_index):
+        """Get Wavetable-specific info including wavetable categories, current selections, and modulation state"""
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+            track = self._song.tracks[track_index]
+            if device_index < 0 or device_index >= len(track.devices):
+                raise IndexError("Device index out of range")
+            device = track.devices[device_index]
+
+            if device.class_name != "InstrumentVector":
+                raise ValueError("Device is not a Wavetable (InstrumentVector)")
+
+            categories = []
+            if hasattr(device, 'oscillator_wavetable_categories'):
+                for cat in device.oscillator_wavetable_categories:
+                    categories.append(str(cat))
+
+            osc1_wavetables = []
+            if hasattr(device, 'oscillator_1_wavetables'):
+                for wt in device.oscillator_1_wavetables:
+                    osc1_wavetables.append(str(wt))
+
+            osc2_wavetables = []
+            if hasattr(device, 'oscillator_2_wavetables'):
+                for wt in device.oscillator_2_wavetables:
+                    osc2_wavetables.append(str(wt))
+
+            result = {
+                "device_name": str(device.name),
+                "mono_poly": int(device.mono_poly),
+                "poly_voices": int(device.poly_voices),
+                "filter_routing": int(device.filter_routing),
+                "unison_mode": int(device.unison_mode),
+                "unison_voice_count": int(device.unison_voice_count),
+                "oscillator_1_effect_mode": int(device.oscillator_1_effect_mode),
+                "oscillator_1_wavetable_category": int(device.oscillator_1_wavetable_category),
+                "oscillator_1_wavetable_index": int(device.oscillator_1_wavetable_index),
+                "oscillator_2_effect_mode": int(device.oscillator_2_effect_mode),
+                "oscillator_2_wavetable_category": int(device.oscillator_2_wavetable_category),
+                "oscillator_2_wavetable_index": int(device.oscillator_2_wavetable_index),
+                "wavetable_categories": categories,
+                "osc1_available_wavetables": osc1_wavetables,
+                "osc2_available_wavetables": osc2_wavetables
+            }
+            return result
+        except Exception as e:
+            self.log_message("Error getting wavetable info: " + str(e))
+            raise
+
+    # ==================== DEVICE SIDECHAIN ROUTING ====================
+
+    def _get_device_sidechain_routing(self, track_index, device_index):
+        """Get the current sidechain routing of a device (Compressor/Glue Compressor)"""
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+            track = self._song.tracks[track_index]
+            if device_index < 0 or device_index >= len(track.devices):
+                raise IndexError("Device index out of range")
+            device = track.devices[device_index]
+
+            if not hasattr(device, 'available_input_routing_types'):
+                raise ValueError("Device does not support sidechain routing (no available_input_routing_types)")
+
+            result = {
+                "track_index": track_index,
+                "device_index": device_index,
+                "device_name": str(device.name),
+                "input_routing_type": str(device.input_routing_type.display_name) if hasattr(device.input_routing_type, 'display_name') else str(device.input_routing_type),
+                "input_routing_channel": str(device.input_routing_channel.display_name) if hasattr(device.input_routing_channel, 'display_name') else str(device.input_routing_channel)
+            }
+            return result
+        except Exception as e:
+            self.log_message("Error getting device sidechain routing: " + str(e))
+            raise
+
+    def _get_available_sidechain_inputs(self, track_index, device_index):
+        """Get available sidechain input sources for a device"""
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+            track = self._song.tracks[track_index]
+            if device_index < 0 or device_index >= len(track.devices):
+                raise IndexError("Device index out of range")
+            device = track.devices[device_index]
+
+            if not hasattr(device, 'available_input_routing_types'):
+                raise ValueError("Device does not support sidechain routing")
+
+            types = []
+            for rt in device.available_input_routing_types:
+                types.append(str(rt.display_name) if hasattr(rt, 'display_name') else str(rt))
+
+            channels = []
+            if hasattr(device, 'available_input_routing_channels'):
+                for ch in device.available_input_routing_channels:
+                    channels.append(str(ch.display_name) if hasattr(ch, 'display_name') else str(ch))
+
+            result = {
+                "track_index": track_index,
+                "device_index": device_index,
+                "device_name": str(device.name),
+                "available_types": types,
+                "available_channels": channels
+            }
+            return result
+        except Exception as e:
+            self.log_message("Error getting available sidechain inputs: " + str(e))
+            raise
+
+    def _set_device_sidechain_routing(self, track_index, device_index, routing_type, routing_channel):
+        """Set the sidechain input routing for a device (Compressor/Glue Compressor)"""
+        try:
+            if track_index < 0 or track_index >= len(self._song.tracks):
+                raise IndexError("Track index out of range")
+            track = self._song.tracks[track_index]
+            if device_index < 0 or device_index >= len(track.devices):
+                raise IndexError("Device index out of range")
+            device = track.devices[device_index]
+
+            if not hasattr(device, 'available_input_routing_types'):
+                raise ValueError("Device does not support sidechain routing")
+
+            if routing_type:
+                for rt in device.available_input_routing_types:
+                    rt_name = str(rt.display_name) if hasattr(rt, 'display_name') else str(rt)
+                    if rt_name.lower() == routing_type.lower():
+                        device.input_routing_type = rt
+                        break
+
+            if routing_channel and hasattr(device, 'available_input_routing_channels'):
+                for ch in device.available_input_routing_channels:
+                    ch_name = str(ch.display_name) if hasattr(ch, 'display_name') else str(ch)
+                    if ch_name.lower() == routing_channel.lower():
+                        device.input_routing_channel = ch
+                        break
+
+            result = {
+                "track_index": track_index,
+                "device_index": device_index,
+                "device_name": str(device.name),
+                "input_routing_type": str(device.input_routing_type.display_name) if hasattr(device.input_routing_type, 'display_name') else str(device.input_routing_type),
+                "input_routing_channel": str(device.input_routing_channel.display_name) if hasattr(device.input_routing_channel, 'display_name') else str(device.input_routing_channel)
+            }
+            return result
+        except Exception as e:
+            self.log_message("Error setting device sidechain routing: " + str(e))
+            raise
+
     # ==================== PERFORMANCE & SESSION ====================
 
     def _get_cpu_load(self):
@@ -3638,25 +4253,29 @@ class AbletonMCP(ControlSurface):
             if not clip.is_midi_clip:
                 raise Exception("Clip is not a MIDI clip")
 
-            # Get notes
-            clip.select_all_notes()
-            notes_data = clip.get_selected_notes()
-            clip.deselect_all_notes()
+            # Live 11+ API
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
 
-            # Quantize notes
-            quantized_notes = []
+            notes_data = clip.get_notes_extended(0, 128, 0.0, clip.length)
+
+            quantized_specs = []
             for note in notes_data:
-                pitch, start, duration, velocity, mute = note
-                quantized_start = round(start / grid) * grid
-                quantized_notes.append((pitch, quantized_start, duration, velocity, mute))
+                quantized_start = round(note.start_time / grid) * grid
+                quantized_specs.append(NoteSpec(
+                    pitch=note.pitch,
+                    start_time=quantized_start,
+                    duration=note.duration,
+                    velocity=note.velocity,
+                    mute=note.mute
+                ))
 
-            # Set quantized notes
-            clip.remove_notes(0, 0, clip.length, 128)
-            clip.set_notes(tuple(quantized_notes))
+            clip.remove_notes_extended(0, 128, 0.0, clip.length)
+            clip.add_new_notes(tuple(quantized_specs))
 
             result = {
                 "quantized": True,
-                "note_count": len(quantized_notes),
+                "note_count": len(quantized_specs),
                 "grid": grid
             }
             return result
@@ -3687,27 +4306,30 @@ class AbletonMCP(ControlSurface):
             if not clip.is_midi_clip:
                 raise Exception("Clip is not a MIDI clip")
 
-            # Get notes
-            clip.select_all_notes()
-            notes_data = clip.get_selected_notes()
-            clip.deselect_all_notes()
+            # Live 11+ API
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
 
-            # Humanize timing
-            humanized_notes = []
+            notes_data = clip.get_notes_extended(0, 128, 0.0, clip.length)
+
+            humanized_specs = []
             for note in notes_data:
-                pitch, start, duration, velocity, mute = note
-                # Add random offset (amount is in beats, e.g., 0.1 = 10% of a beat)
                 offset = (random.random() - 0.5) * 2 * amount
-                new_start = max(0, start + offset)
-                humanized_notes.append((pitch, new_start, duration, velocity, mute))
+                new_start = max(0, note.start_time + offset)
+                humanized_specs.append(NoteSpec(
+                    pitch=note.pitch,
+                    start_time=new_start,
+                    duration=note.duration,
+                    velocity=note.velocity,
+                    mute=note.mute
+                ))
 
-            # Set humanized notes
-            clip.remove_notes(0, 0, clip.length, 128)
-            clip.set_notes(tuple(humanized_notes))
+            clip.remove_notes_extended(0, 128, 0.0, clip.length)
+            clip.add_new_notes(tuple(humanized_specs))
 
             result = {
                 "humanized": True,
-                "note_count": len(humanized_notes),
+                "note_count": len(humanized_specs),
                 "amount": amount
             }
             return result
@@ -3738,23 +4360,26 @@ class AbletonMCP(ControlSurface):
             if not clip.is_midi_clip:
                 raise Exception("Clip is not a MIDI clip")
 
-            # Get notes
-            clip.select_all_notes()
-            notes_data = clip.get_selected_notes()
-            clip.deselect_all_notes()
+            # Live 11+ API
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
 
-            # Humanize velocity
-            humanized_notes = []
+            notes_data = clip.get_notes_extended(0, 128, 0.0, clip.length)
+
+            humanized_specs = []
             for note in notes_data:
-                pitch, start, duration, velocity, mute = note
-                # Add random velocity variation (amount is 0-1, e.g., 0.1 = +/-10% variation)
                 variation = int((random.random() - 0.5) * 2 * amount * 127)
-                new_velocity = max(1, min(127, velocity + variation))
-                humanized_notes.append((pitch, start, duration, new_velocity, mute))
+                new_velocity = max(1, min(127, int(note.velocity) + variation))
+                humanized_specs.append(NoteSpec(
+                    pitch=note.pitch,
+                    start_time=note.start_time,
+                    duration=note.duration,
+                    velocity=float(new_velocity),
+                    mute=note.mute
+                ))
 
-            # Set humanized notes
-            clip.remove_notes(0, 0, clip.length, 128)
-            clip.set_notes(tuple(humanized_notes))
+            clip.remove_notes_extended(0, 128, 0.0, clip.length)
+            clip.add_new_notes(tuple(humanized_specs))
 
             result = {
                 "humanized": True,
@@ -3787,8 +4412,11 @@ class AbletonMCP(ControlSurface):
 
             clip = clip_slot.clip
 
-            # Clear existing notes
-            clip.remove_notes(0, 0, clip.length, 128)
+            # Live 11+ API
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
+
+            clip.remove_notes_extended(0, 128, 0.0, clip.length)
 
             # Drum mappings (General MIDI)
             KICK = 36
@@ -3863,8 +4491,8 @@ class AbletonMCP(ControlSurface):
                     if random.random() > 0.2:
                         notes.append((CLOSED_HH, beat + random.random() * 0.5, 0.25, random.randint(60, 90), False))
 
-            # Set the notes
-            clip.set_notes(tuple(notes))
+            note_specs = [NoteSpec(pitch=n[0], start_time=n[1], duration=n[2], velocity=float(n[3]), mute=n[4]) for n in notes]
+            clip.add_new_notes(tuple(note_specs))
 
             result = {
                 "generated": True,
@@ -3898,8 +4526,11 @@ class AbletonMCP(ControlSurface):
 
             clip = clip_slot.clip
 
-            # Clear existing notes
-            clip.remove_notes(0, 0, clip.length, 128)
+            # Live 11+ API
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
+
+            clip.remove_notes_extended(0, 128, 0.0, clip.length)
 
             # Get scale notes
             scales = {
@@ -3937,8 +4568,8 @@ class AbletonMCP(ControlSurface):
                     note = root + interval
                     notes.append((note, beat + 0.5, 0.25, random.randint(70, 90), False))
 
-            # Set the notes
-            clip.set_notes(tuple(notes))
+            note_specs = [NoteSpec(pitch=n[0], start_time=n[1], duration=n[2], velocity=float(n[3]), mute=n[4]) for n in notes]
+            clip.add_new_notes(tuple(note_specs))
 
             result = {
                 "generated": True,
@@ -4657,12 +5288,14 @@ class AbletonMCP(ControlSurface):
     
     
     def _load_browser_item(self, track_index, item_uri):
-        """Load a browser item onto a track by its URI"""
+        """Load a browser item onto a track by its URI. Use track_index=-1 for master track."""
         try:
-            if track_index < 0 or track_index >= len(self._song.tracks):
+            if track_index == -1:
+                track = self._song.master_track
+            elif track_index < 0 or track_index >= len(self._song.tracks):
                 raise IndexError("Track index out of range")
-            
-            track = self._song.tracks[track_index]
+            else:
+                track = self._song.tracks[track_index]
             
             # Access the application's browser instance instead of creating a new one
             app = self.application()
@@ -4704,7 +5337,7 @@ class AbletonMCP(ControlSurface):
             
             # Check if this is a browser with root categories
             if hasattr(browser_or_item, 'instruments'):
-                # Check all main categories
+                # Check all main categories including plugins
                 categories = [
                     browser_or_item.instruments,
                     browser_or_item.sounds,
@@ -4712,6 +5345,18 @@ class AbletonMCP(ControlSurface):
                     browser_or_item.audio_effects,
                     browser_or_item.midi_effects
                 ]
+                # Dynamically discover additional categories (plugins, samples, packs, etc.)
+                for attr_name in dir(browser_or_item):
+                    if attr_name.startswith('_'):
+                        continue
+                    if attr_name in ('instruments', 'sounds', 'drums', 'audio_effects', 'midi_effects'):
+                        continue
+                    try:
+                        attr = getattr(browser_or_item, attr_name)
+                        if hasattr(attr, 'children') and hasattr(attr, 'uri'):
+                            categories.append(attr)
+                    except Exception:
+                        pass
                 
                 for category in categories:
                     item = self._find_browser_item_by_uri(category, uri, max_depth, current_depth + 1)
@@ -6674,10 +7319,13 @@ class AbletonMCP(ControlSurface):
             clip = list(self._song.tracks)[track_index].clip_slots[clip_index].clip
             if not clip.is_midi_clip:
                 return {"error": "Not a MIDI clip"}
-            notes = clip.get_notes(start_time, pitch_start, end_time - start_time, pitch_end - pitch_start + 1)
+            # Live 11+ API: get_notes_extended(from_pitch, pitch_span, from_time, time_span)
+            pitch_span = pitch_end - pitch_start + 1
+            time_span = end_time - start_time
+            notes = clip.get_notes_extended(pitch_start, pitch_span, start_time, time_span)
             return {
                 "notes": [
-                    {"pitch": n[0], "start": n[1], "duration": n[2], "velocity": n[3], "mute": n[4]}
+                    {"pitch": n.pitch, "start": n.start_time, "duration": n.duration, "velocity": n.velocity, "mute": n.mute}
                     for n in notes
                 ],
                 "count": len(notes)
@@ -6883,17 +7531,24 @@ class AbletonMCP(ControlSurface):
     def _set_clip_notes(self, track_index, clip_index, notes):
         """Replace all notes in clip"""
         try:
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
+
             clip = list(self._song.tracks)[track_index].clip_slots[clip_index].clip
             if not clip.is_midi_clip:
                 return {"error": "Not a MIDI clip"}
-            # Remove existing
-            clip.remove_notes(0, 0, clip.length, 128)
-            # Add new
-            note_tuples = tuple(
-                (n['pitch'], n['start_time'], n['duration'], n['velocity'], n.get('mute', False))
+            clip.remove_notes_extended(0, 128, 0.0, clip.length)
+            note_specs = tuple(
+                NoteSpec(
+                    pitch=int(n['pitch']),
+                    start_time=float(n['start_time']),
+                    duration=float(n['duration']),
+                    velocity=float(n['velocity']),
+                    mute=bool(n.get('mute', False))
+                )
                 for n in notes
             )
-            clip.set_notes(note_tuples)
+            clip.add_new_notes(note_specs)
             return {"success": True, "count": len(notes)}
         except Exception as e:
             return {"error": str(e)}
@@ -6932,23 +7587,31 @@ class AbletonMCP(ControlSurface):
     def _move_clip_notes(self, track_index, clip_index, time_delta, pitch_delta, start_time=0, end_time=None, pitch_start=0, pitch_end=127):
         """Move notes in clip by time and/or pitch delta"""
         try:
+            import Live.Clip
+            NoteSpec = Live.Clip.MidiNoteSpecification
+
             clip = list(self._song.tracks)[track_index].clip_slots[clip_index].clip
             if not clip.is_midi_clip:
                 return {"error": "Not a MIDI clip"}
             if end_time is None:
                 end_time = clip.length
-            # Get notes in range
-            notes = clip.get_notes(start_time, pitch_start, end_time - start_time, pitch_end - pitch_start + 1)
+            pitch_span = pitch_end - pitch_start + 1
+            time_span = end_time - start_time
+            notes = clip.get_notes_extended(pitch_start, pitch_span, start_time, time_span)
             if not notes:
                 return {"moved": 0}
-            # Remove old
-            clip.remove_notes(start_time, pitch_start, end_time - start_time, pitch_end - pitch_start + 1)
-            # Add shifted
-            new_notes = tuple(
-                (max(0, min(127, n[0] + pitch_delta)), max(0, n[1] + time_delta), n[2], n[3], n[4])
+            clip.remove_notes_extended(pitch_start, pitch_span, start_time, time_span)
+            new_specs = tuple(
+                NoteSpec(
+                    pitch=max(0, min(127, n.pitch + pitch_delta)),
+                    start_time=max(0.0, n.start_time + time_delta),
+                    duration=n.duration,
+                    velocity=n.velocity,
+                    mute=n.mute
+                )
                 for n in notes
             )
-            clip.set_notes(new_notes)
+            clip.add_new_notes(new_specs)
             return {"moved": len(notes)}
         except Exception as e:
             return {"error": str(e)}
@@ -7029,3 +7692,106 @@ class AbletonMCP(ControlSurface):
             return {"success": True, "new_index": new_index}
         except Exception as e:
             return {"error": str(e)}
+
+    # ============================================
+    # Rack Chain Inner Device Access
+    # ============================================
+
+    def _get_chain_device(self, track_index, device_index, chain_index, inner_device_index):
+        """Helper to traverse rack -> chain -> inner device"""
+        track = self._validate_track_index(track_index)
+        device = self._validate_device_index(track, device_index)
+        if not device.can_have_chains:
+            raise ValueError("Device '{}' is not a rack".format(device.name))
+        if chain_index < 0 or chain_index >= len(device.chains):
+            raise IndexError("Chain index {} out of range (0-{})".format(chain_index, len(device.chains) - 1))
+        chain = device.chains[chain_index]
+        if inner_device_index < 0 or inner_device_index >= len(chain.devices):
+            raise IndexError("Inner device index {} out of range (0-{})".format(inner_device_index, len(chain.devices) - 1))
+        return chain, chain.devices[inner_device_index]
+
+    def _get_chain_devices(self, track_index, device_index, chain_index):
+        """List all devices inside a rack chain"""
+        try:
+            track = self._validate_track_index(track_index)
+            device = self._validate_device_index(track, device_index)
+            if not device.can_have_chains:
+                return {"error": "Device '{}' is not a rack".format(device.name)}
+            if chain_index < 0 or chain_index >= len(device.chains):
+                raise IndexError("Chain index {} out of range".format(chain_index))
+            chain = device.chains[chain_index]
+            devices = []
+            for i, dev in enumerate(chain.devices):
+                devices.append({
+                    "index": i,
+                    "name": dev.name,
+                    "class_name": dev.class_name,
+                    "is_active": dev.is_active,
+                    "can_have_chains": dev.can_have_chains,
+                    "parameter_count": len(dev.parameters)
+                })
+            return {
+                "track_index": track_index,
+                "device_index": device_index,
+                "chain_index": chain_index,
+                "chain_name": chain.name,
+                "device_count": len(devices),
+                "devices": devices
+            }
+        except Exception as e:
+            self.log_message("Error getting chain devices: " + str(e))
+            raise
+
+    def _get_chain_device_parameters(self, track_index, device_index, chain_index, inner_device_index):
+        """Get all parameters from a device inside a rack chain"""
+        try:
+            chain, inner_device = self._get_chain_device(track_index, device_index, chain_index, inner_device_index)
+            parameters = []
+            for i, param in enumerate(inner_device.parameters):
+                param_info = {
+                    "index": i,
+                    "name": param.name,
+                    "value": param.value,
+                    "min": param.min,
+                    "max": param.max,
+                    "is_enabled": param.is_enabled,
+                    "is_quantized": param.is_quantized
+                }
+                if param.is_quantized:
+                    param_info["value_items"] = list(param.value_items) if hasattr(param, 'value_items') else []
+                parameters.append(param_info)
+            return {
+                "track_index": track_index,
+                "device_index": device_index,
+                "chain_index": chain_index,
+                "inner_device_index": inner_device_index,
+                "device_name": inner_device.name,
+                "device_class": inner_device.class_name,
+                "parameter_count": len(parameters),
+                "parameters": parameters
+            }
+        except Exception as e:
+            self.log_message("Error getting chain device parameters: " + str(e))
+            raise
+
+    def _set_chain_device_parameter(self, track_index, device_index, chain_index, inner_device_index, parameter_index, value):
+        """Set a parameter on a device inside a rack chain"""
+        try:
+            chain, inner_device = self._get_chain_device(track_index, device_index, chain_index, inner_device_index)
+            if parameter_index < 0 or parameter_index >= len(inner_device.parameters):
+                raise IndexError("Parameter index {} out of range (0-{})".format(parameter_index, len(inner_device.parameters) - 1))
+            param = inner_device.parameters[parameter_index]
+            if not param.is_enabled:
+                return {"error": "Parameter '{}' is not enabled".format(param.name)}
+            clamped = max(param.min, min(param.max, float(value)))
+            param.value = clamped
+            return {
+                "success": True,
+                "parameter_name": param.name,
+                "value": clamped,
+                "min": param.min,
+                "max": param.max
+            }
+        except Exception as e:
+            self.log_message("Error setting chain device parameter: " + str(e))
+            raise

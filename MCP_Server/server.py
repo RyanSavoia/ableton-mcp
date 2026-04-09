@@ -144,7 +144,8 @@ class AbletonConnection:
             "toggle_arrangement_record", "set_overdub", "capture_midi",
             # Tier 3 & 4 commands
             "set_arrangement_loop", "jump_to_time", "create_locator", "delete_locator",
-            "set_track_input_routing", "set_track_output_routing", "set_metronome",
+            "set_track_input_routing", "set_track_output_routing", "set_device_sidechain_routing",
+            "set_modulation_value", "set_wavetable_property", "set_metronome",
             "quantize_clip_notes", "humanize_clip_timing", "humanize_clip_velocity",
             "generate_drum_pattern", "generate_bassline"
         ]
@@ -1604,6 +1605,30 @@ def capture_midi(ctx: Context) -> str:
 # ==================== ARRANGEMENT VIEW ====================
 
 @mcp.tool()
+def duplicate_clip_to_arrangement(ctx: Context, track_index: int, clip_index: int, time: float) -> str:
+    """
+    Copy a session view clip into the arrangement at a specific beat position.
+
+    Parameters:
+    - track_index: The track containing the session clip
+    - clip_index: The clip slot index of the session clip to copy
+    - time: The beat position in the arrangement where the clip should be placed
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("duplicate_clip_to_arrangement", {
+            "track_index": track_index,
+            "clip_index": clip_index,
+            "time": time
+        })
+        if "error" in result:
+            return f"Error: {result['error']}"
+        return f"Copied clip from track {track_index} slot {clip_index} to arrangement at beat {time} (clip length: {result.get('clip_length', '?')} beats)"
+    except Exception as e:
+        logger.error(f"Error duplicating clip to arrangement: {str(e)}")
+        return f"Error duplicating clip to arrangement: {str(e)}"
+
+@mcp.tool()
 def get_arrangement_length(ctx: Context) -> str:
     """Get the length and loop settings of the arrangement."""
     try:
@@ -1811,6 +1836,182 @@ def set_track_output_routing(ctx: Context, track_index: int, routing_type: str, 
     except Exception as e:
         logger.error(f"Error setting track output routing: {str(e)}")
         return f"Error setting track output routing: {str(e)}"
+
+# ==================== DEVICE INSPECTION ====================
+
+@mcp.tool()
+def inspect_device(ctx: Context, track_index: int, device_index: int) -> str:
+    """
+    Inspect all attributes, methods, and properties of a device to discover hidden API capabilities.
+    Useful for finding undocumented features like modulation matrix access.
+    
+    Parameters:
+    - track_index: The index of the track containing the device
+    - device_index: The index of the device on the track
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("inspect_device", {
+            "track_index": track_index,
+            "device_index": device_index
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error inspecting device: {str(e)}")
+        return f"Error inspecting device: {str(e)}"
+
+# ==================== WAVETABLE MODULATION MATRIX ====================
+
+@mcp.tool()
+def get_modulation_matrix(ctx: Context, track_index: int, device_index: int) -> str:
+    """
+    Get the full modulation matrix of a Wavetable (InstrumentVector) device.
+    Returns all modulatable parameters, active routings, and available sources.
+    
+    Source indices: 0=Env2, 1=Env3, 2=LFO1, 3=LFO2, 4=Velocity, 5=Note, 6=Pressure, 7=Slide
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("get_modulation_matrix", {
+            "track_index": track_index,
+            "device_index": device_index
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error getting modulation matrix: {str(e)}")
+        return f"Error getting modulation matrix: {str(e)}"
+
+@mcp.tool()
+def set_modulation_value(ctx: Context, track_index: int, device_index: int, target_parameter_index: int, source_index: int, amount: float) -> str:
+    """
+    Set a modulation routing in Wavetable's modulation matrix.
+    
+    Parameters:
+    - track_index: Track containing the Wavetable
+    - device_index: Device index of the Wavetable
+    - target_parameter_index: Index of the parameter to modulate (e.g. 26 = Filter 1 Freq)
+    - source_index: Modulation source (0=Env2, 1=Env3, 2=LFO1, 3=LFO2, 4=Velocity, 5=Note, 6=Pressure, 7=Slide)
+    - amount: Modulation amount (-1.0 to 1.0)
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("set_modulation_value", {
+            "track_index": track_index,
+            "device_index": device_index,
+            "target_parameter_index": target_parameter_index,
+            "source_index": source_index,
+            "amount": amount
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error setting modulation value: {str(e)}")
+        return f"Error setting modulation value: {str(e)}"
+
+@mcp.tool()
+def set_wavetable_property(ctx: Context, track_index: int, device_index: int, property_name: str, value: int) -> str:
+    """
+    Set Wavetable-specific properties not available through standard device parameters.
+    
+    Properties: mono_poly (0=mono, 1=poly), filter_routing, poly_voices, unison_mode, unison_voice_count,
+    oscillator_1_effect_mode, oscillator_1_wavetable_category, oscillator_1_wavetable_index,
+    oscillator_2_effect_mode, oscillator_2_wavetable_category, oscillator_2_wavetable_index
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("set_wavetable_property", {
+            "track_index": track_index,
+            "device_index": device_index,
+            "property_name": property_name,
+            "value": value
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error setting wavetable property: {str(e)}")
+        return f"Error setting wavetable property: {str(e)}"
+
+@mcp.tool()
+def get_wavetable_info(ctx: Context, track_index: int, device_index: int) -> str:
+    """
+    Get Wavetable-specific info: wavetable categories, current wavetable selections,
+    mono/poly mode, unison settings, filter routing, and available wavetables.
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("get_wavetable_info", {
+            "track_index": track_index,
+            "device_index": device_index
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error getting wavetable info: {str(e)}")
+        return f"Error getting wavetable info: {str(e)}"
+
+# ==================== DEVICE SIDECHAIN ROUTING ====================
+
+@mcp.tool()
+def get_device_sidechain_routing(ctx: Context, track_index: int, device_index: int) -> str:
+    """
+    Get the current sidechain routing of a device (Compressor/Glue Compressor).
+
+    Parameters:
+    - track_index: The index of the track containing the device
+    - device_index: The index of the device
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("get_device_sidechain_routing", {
+            "track_index": track_index,
+            "device_index": device_index
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error getting device sidechain routing: {str(e)}")
+        return f"Error getting device sidechain routing: {str(e)}"
+
+@mcp.tool()
+def get_available_sidechain_inputs(ctx: Context, track_index: int, device_index: int) -> str:
+    """
+    Get available sidechain input sources for a device (Compressor/Glue Compressor).
+
+    Parameters:
+    - track_index: The index of the track containing the device
+    - device_index: The index of the device
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("get_available_sidechain_inputs", {
+            "track_index": track_index,
+            "device_index": device_index
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error getting available sidechain inputs: {str(e)}")
+        return f"Error getting available sidechain inputs: {str(e)}"
+
+@mcp.tool()
+def set_device_sidechain_routing(ctx: Context, track_index: int, device_index: int, routing_type: str, routing_channel: str = "") -> str:
+    """
+    Set the sidechain input routing for a device (Compressor/Glue Compressor).
+    First enable sidechain with set_device_parameter (S/C On = 1), then use this to set the source.
+
+    Parameters:
+    - track_index: The index of the track containing the device
+    - device_index: The index of the device
+    - routing_type: The sidechain source type (e.g. track name like "Drums")
+    - routing_channel: The sidechain source channel (optional, e.g. "Post FX")
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("set_device_sidechain_routing", {
+            "track_index": track_index,
+            "device_index": device_index,
+            "routing_type": routing_type,
+            "routing_channel": routing_channel
+        })
+        return f"Set sidechain on {result.get('device_name')} to {result.get('input_routing_type')} / {result.get('input_routing_channel')}"
+    except Exception as e:
+        logger.error(f"Error setting device sidechain routing: {str(e)}")
+        return f"Error setting device sidechain routing: {str(e)}"
 
 # ==================== PERFORMANCE & SESSION ====================
 
@@ -2760,6 +2961,82 @@ def select_rack_chain(ctx: Context, track_index: int, device_index: int, chain_i
     except Exception as e:
         logger.error(f"Error selecting rack chain: {str(e)}")
         return f"Error selecting rack chain: {str(e)}"
+
+@mcp.tool()
+def get_chain_devices(ctx: Context, track_index: int, device_index: int, chain_index: int) -> str:
+    """
+    List all devices inside a rack chain. Use this to see what synths, effects, and processors are INSIDE an instrument rack.
+
+    Parameters:
+    - track_index: The index of the track
+    - device_index: The index of the rack device
+    - chain_index: The index of the chain (usually 0)
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("get_chain_devices", {
+            "track_index": track_index,
+            "device_index": device_index,
+            "chain_index": chain_index
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error getting chain devices: {str(e)}")
+        return f"Error getting chain devices: {str(e)}"
+
+@mcp.tool()
+def get_chain_device_parameters(ctx: Context, track_index: int, device_index: int, chain_index: int, inner_device_index: int) -> str:
+    """
+    Get all parameters from a device INSIDE a rack chain. This lets you see every knob on synths and effects nested inside instrument racks.
+
+    Parameters:
+    - track_index: The index of the track
+    - device_index: The index of the rack device
+    - chain_index: The index of the chain (usually 0)
+    - inner_device_index: The index of the device within the chain
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("get_chain_device_parameters", {
+            "track_index": track_index,
+            "device_index": device_index,
+            "chain_index": chain_index,
+            "inner_device_index": inner_device_index
+        })
+        return json.dumps(result, indent=2)
+    except Exception as e:
+        logger.error(f"Error getting chain device parameters: {str(e)}")
+        return f"Error getting chain device parameters: {str(e)}"
+
+@mcp.tool()
+def set_chain_device_parameter(ctx: Context, track_index: int, device_index: int, chain_index: int, inner_device_index: int, parameter_index: int, value: float) -> str:
+    """
+    Set a parameter on a device INSIDE a rack chain. This lets you tweak any knob on synths and effects nested inside instrument racks.
+
+    Parameters:
+    - track_index: The index of the track
+    - device_index: The index of the rack device
+    - chain_index: The index of the chain (usually 0)
+    - inner_device_index: The index of the device within the chain
+    - parameter_index: The index of the parameter to set
+    - value: The new value (will be clamped to valid range)
+    """
+    try:
+        ableton = get_ableton_connection()
+        result = ableton.send_command("set_chain_device_parameter", {
+            "track_index": track_index,
+            "device_index": device_index,
+            "chain_index": chain_index,
+            "inner_device_index": inner_device_index,
+            "parameter_index": parameter_index,
+            "value": value
+        })
+        if "error" in result:
+            return f"Error: {result.get('error')}"
+        return f"Set {result.get('parameter_name')} to {result.get('value')} (range: {result.get('min')} - {result.get('max')})"
+    except Exception as e:
+        logger.error(f"Error setting chain device parameter: {str(e)}")
+        return f"Error setting chain device parameter: {str(e)}"
 
 # ==================== GROOVE POOL ====================
 
